@@ -7,7 +7,6 @@ This should be able to serve for anyone who is looking for a minimal configurati
 - nvim-autopairs - auto match brackets
 - nvim-treesitter
 - theme - for the theme
-- obsidian - for note taking
 
 ---
 It works on my machine.

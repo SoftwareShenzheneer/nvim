@@ -51,9 +51,8 @@ local function format_helper(filetypes, lsp_filter)
 end
 
 local function cmd_helper(cmd)
-    local is_windows = vim.loop.os_uname().version:match("Windows")
     local mason_bin = vim.fn.stdpath("data") .. "/mason/bin/"
-    return { mason_bin .. cmd .. (is_windows and ".cmd" or ""), "--stdio" }
+    return { mason_bin .. cmd, "--stdio" }
 end
 
 return {
@@ -83,17 +82,17 @@ return {
     vim.lsp.config["clangd"] = {
       cmd = { "clangd" },
       filetypes = { "c", "cpp" },
-      root_dir = vim.fs.dirname(vim.fs.find({ "compile_commands.json", ".git" }, { upward = true })[1]),
-
-      on_attach = function(client, bufnr)
-        client.server_capabilities.semanticTokensProvider = nil
-      end,
+      root_markers = { "compile_commands.json", ".git" },
     }
+    vim.lsp.enable("clangd")
 
-    vim.api.nvim_create_autocmd("FileType", {
-      pattern = { "c", "cpp" },
-      callback = function(event)
-        vim.lsp.start(vim.lsp.config["clangd"], { bufnr = event.buf })
+    -- clangd's semantic tokens conflict with tree-sitter highlighting
+    vim.api.nvim_create_autocmd("LspAttach", {
+      callback = function(args)
+        local client = vim.lsp.get_client_by_id(args.data.client_id)
+        if client and client.name == "clangd" then
+          client.server_capabilities.semanticTokensProvider = nil
+        end
       end,
     })
 
@@ -101,41 +100,29 @@ return {
     vim.lsp.config["pyright"] = {
         cmd = cmd_helper("pyright-langserver"),
         filetypes = { "python" },
-        root_dir = vim.fs.dirname(vim.fs.find({ "pyproject.toml", "setup.py", ".git" }, { upward = true })[1]),
-        capabilities = require('cmp_nvim_lsp').default_capabilities(),
+        root_markers = { "pyproject.toml", "setup.py", ".git" },
     }
-
-    vim.api.nvim_create_autocmd("FileType", {
-        pattern = "python",
-        callback = function(event)
-            vim.lsp.start(vim.lsp.config["pyright"], { bufnr = event.buf })
-        end,
-    })
+    vim.lsp.enable("pyright")
 
     -- HTML
     vim.lsp.config["html"] = {
         cmd = cmd_helper("vscode-html-language-server"),
         filetypes = { "html" },
-        root_dir = vim.fs.dirname(vim.fs.find({ ".git" }, { upward = true })[1]),
+        root_markers = { ".git" },
     }
 
     -- CSS
     vim.lsp.config["cssls"] = {
         cmd = cmd_helper("vscode-css-language-server"),
         filetypes = { "css" },
-        root_dir = vim.fs.dirname(vim.fs.find({ ".git" }, { upward = true })[1]),
+        root_markers = { ".git" },
     }
 
-    -- JavaScript
+    -- JavaScript / TypeScript
     vim.lsp.config["ts_ls"] = {
         cmd = cmd_helper("typescript-language-server"),
         filetypes = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
-        root_dir = vim.fs.dirname(vim.fs.find({ "package.json", ".git" }, { upward = true })[1]),
-
-        on_attach = function(client, bufnr)
-            -- Optional: disable semantic tokens like clangd
-            -- client.server_capabilities.semanticTokensProvider = nil
-        end,
+        root_markers = { "package.json", ".git" },
     }
 
     -- Currently unused since my LSP's don't provide formatter -> for css use prettier
@@ -162,23 +149,6 @@ return {
     -- Snippet Keybindings (Tab and Shift-Tab for placeholder navigation)
     local luasnip = require('luasnip')
     local cmp = require('cmp')
-
-    -- Map Tab to jump to next placeholder or expand snippet
-    config = function()
-      local function jump_param()
-        local col = vim.fn.col('.') - 1
-        local line = vim.fn.getline('.')
-        local before_cursor = line:sub(1, col)
-        if before_cursor:match('%b()') then
-          require'luasnip'.expand_or_jump()
-        else
-          vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Tab>', true, true, true), 'n', true) 
-        end
-      end
-    end
-
-    -- Map Shift+Tab to jump to the previous placeholder
-    vim.api.nvim_set_keymap('i', '<S-Tab>', [[lua require'luasnip'.jump(-1)]], { noremap = true, silent = true })
 
     -- Set up nvim-cmp with LuaSnip integration
     cmp.setup({

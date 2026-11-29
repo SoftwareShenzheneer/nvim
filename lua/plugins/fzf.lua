@@ -9,7 +9,6 @@ return {
 
     fzf.setup({
         files = {
-        -- Use fd (Ubuntu: you symlink fdfind → fd)
         cmd = table.concat({
             "fd --type f --hidden --exclude .git",
             "fd err.log --hidden --no-ignore"
@@ -42,12 +41,8 @@ return {
         ["--with-nth"] = "1..",
       },
 
-      -- **Add this block to enable icons**
-      icons = {
-        enable = true,       -- enable icons
-        git_icons = true,    -- enable git status icons
-        file_icons = true,   -- enable file type icons
-      },
+      file_icons = true, -- show file type icons
+      git_icons = true,  -- show git status icons
     })
 
     local map = vim.keymap.set
